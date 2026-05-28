@@ -50,5 +50,21 @@ if schemas_dir.exist?
   end
 end
 
-output_path.write(JSON.pretty_generate({ "schemas" => schemas }) + "\n")
-puts "Schema index written to #{output_path}"
+# Defensively create the parent directory if it doesn't exist
+begin
+  output_path.dirname.mkpath
+  puts "✓ Directory ensured: #{output_path.dirname}"
+rescue SystemCallError => e
+  warn "✗ ERROR: Failed to create directory #{output_path.dirname}: #{e.class} - #{e.message}"
+  raise
+end
+
+begin
+  output_path.write(JSON.pretty_generate({ "schemas" => schemas }) + "\n")
+  puts "✓ Schema index written to #{output_path}"
+  puts "  Total schemas indexed: #{schemas.size}"
+  schemas.each { |name, versions| puts "    - #{name}: #{versions.length} version(s)" }
+rescue SystemCallError => e
+  warn "✗ ERROR: Failed to write #{output_path}: #{e.class} - #{e.message}"
+  raise
+end

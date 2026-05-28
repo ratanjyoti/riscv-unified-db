@@ -150,6 +150,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          echo "Current working directory: $(pwd)"
+          echo "Contents of _site:"
+          ls -la _site/ || echo "_site directory not found"
+          
           # Collect all per-schema release tags (schemas/<schema_name>/<version>)
           SCHEMA_TAGS=$(gh release list --limit 200 --json tagName --jq '.[] | .tagName | select(startswith("schemas/"))' 2>/dev/null || true)
           for tag in $SCHEMA_TAGS; do
@@ -160,6 +164,11 @@ jobs:
               mkdir -p "_site/schemas/${schema_name}/${version}"
               gh release download "${tag}" --dir "_site/schemas/${schema_name}/${version}" --pattern "*.json" 2>/dev/null || true
             done
+          
+          # Defensively create all required directories before running script
+          mkdir -p _site/schemas
+          echo "Schema directory created: _site/schemas"
+          
           # Write a JSON index of all available schema versions and files
           ruby tools/scripts/gen_schema_index.rb _site/schemas _site/schemas/index.json
 
